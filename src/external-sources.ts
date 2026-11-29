@@ -20,8 +20,6 @@ export type ExternalSource =
 export type ExternalSourcesQuery = {
   /** UI language, 2 letters (e.g. "fr") */
   lc?: string;
-  /** User or device country, 2 letters (e.g. "fr") */
-  cc?: string;
 };
 
 export type ExternalSourcesResponse = Omit<

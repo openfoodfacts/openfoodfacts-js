@@ -43,7 +43,7 @@ describe("getExternalSources", () => {
     );
   });
 
-  it("sends lc and cc in the query string", async () => {
+  it("sends lc in the query string", async () => {
     mockFetch.mockResolvedValue(
       new Response(JSON.stringify({ errors: [], external_sources: [] }), {
         status: 200,
@@ -51,13 +51,12 @@ describe("getExternalSources", () => {
       }),
     );
 
-    await api.getExternalSources({ lc: "fr", cc: "be" });
+    await api.getExternalSources({ lc: "fr" });
 
     const request = mockFetch.mock.calls[0][0] as Request;
     const url = new URL(request.url);
     expect(url.pathname).toBe("/api/v3/external_sources");
     expect(url.searchParams.get("lc")).toBe("fr");
-    expect(url.searchParams.get("cc")).toBe("be");
   });
 
   it("returns the error when the request fails", async () => {

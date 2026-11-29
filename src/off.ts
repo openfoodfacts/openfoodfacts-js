@@ -542,8 +542,8 @@ export class OpenFoodFacts {
 
   /**
    * Lists the third-party knowledge panel sources configured on the server
-   * @param query - Optional language and country; `lc` translates names,
-   * descriptions and section titles
+   * @param query - Optional language; `lc` translates names, descriptions
+   * and section titles
    * @returns A promise that resolves to the list of external sources
    * @example
    * ```typescript

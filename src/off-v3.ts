@@ -318,14 +318,13 @@ export class ProductOpenerApiV3 {
 
   /**
    * Lists the third-party knowledge panel sources configured on the server
-   * @param query - Optional language and country; `lc` translates names,
-   * descriptions and section titles
+   * @param query - Optional language; `lc` translates names, descriptions
+   * and section titles
    * @returns A promise that resolves to the list of external sources
    */
   async getExternalSources(query?: ExternalSourcesQuery) {
     const { data, error } = await this.client.GET("/api/v3/external_sources", {
-      // The OpenAPI spec doesn't declare `lc` and `cc` yet, but the server
-      // reads them.
+      // The OpenAPI spec doesn't declare `lc` yet, but the server reads it.
       params: { query: query as never },
     });
 
