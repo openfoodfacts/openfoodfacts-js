@@ -3,6 +3,10 @@ import { unwrapCjsDefault } from "./interop-workaround.js";
 import type { components, operations, paths } from "./schemas/server/v3.js";
 import type { KnowledgePanel } from "./knowledgepanels.js";
 import type {
+  ExternalSourcesQuery,
+  ExternalSourcesResponse,
+} from "./external-sources.js";
+import type {
   LangIngredient,
   LangProduct,
   LangPackagingText,
@@ -310,5 +314,25 @@ export class ProductOpenerApiV3 {
 
   async getAttributeGroups() {
     return this.client.GET("/api/v3.4/attribute_groups");
+  }
+
+  /**
+   * Lists the third-party knowledge panel sources configured on the server
+   * @param query - Optional language and country; `lc` translates names,
+   * descriptions and section titles
+   * @returns A promise that resolves to the list of external sources
+   */
+  async getExternalSources(query?: ExternalSourcesQuery) {
+    const { data, error } = await this.client.GET("/api/v3/external_sources", {
+      // The OpenAPI spec doesn't declare `lc` and `cc` yet, but the server
+      // reads them.
+      params: { query: query as never },
+    });
+
+    if (error != null) {
+      return { error, data: undefined };
+    }
+
+    return { data: data as ExternalSourcesResponse, error: undefined };
   }
 }
