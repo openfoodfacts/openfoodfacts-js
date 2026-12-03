@@ -54,7 +54,9 @@ export type NutritionSourceV3 =
 export type NutritionInputSetV3 = {
   preparation: "as_sold" | "prepared" | (string & {});
   per: "100g" | "100ml" | "serving" | (string & {});
-  source: NutritionSourceV3 | (string & {});
+  per_quantity?: number;
+  per_unit?: string;
+  source: NutritionSourceV3;
   nutrients: Record<string, { value_string: string; unit?: string }>;
 };
 
