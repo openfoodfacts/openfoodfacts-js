@@ -94,6 +94,8 @@ export type {
   TagKnowledgePanelsResponse,
 };
 
+import type { ExternalSourcesQuery } from "./external-sources.js";
+
 import { VERSION } from "./version.js";
 
 // By default, use v2
@@ -537,6 +539,22 @@ export class OpenFoodFacts {
     tagOrTagId: string,
     query?: TagKnowledgePanelsQuery,
   ) => this.apiv3.getTagKnowledgePanels(tagtype, tagOrTagId, query);
+
+  /**
+   * Lists the third-party knowledge panel sources configured on the server
+   * @param query - Optional language; `lc` translates names, descriptions
+   * and section titles
+   * @returns A promise that resolves to the list of external sources
+   * @example
+   * ```typescript
+   * const { data } = await api.getExternalSources({ lc: "fr" });
+   * for (const source of data?.external_sources ?? []) {
+   *   const url = getExternalKnowledgePanelUrl(source, { code, lc: "fr" });
+   * }
+   * ```
+   */
+  getExternalSources = (query?: ExternalSourcesQuery) =>
+    this.apiv3.getExternalSources(query);
 
   /**
    * Adds or edits a product using the V2 API
