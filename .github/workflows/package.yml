@@ -46,7 +46,7 @@ jobs:
           ref: ${{ github.event.inputs.git_ref }}
 
       - name: Setup Node.js and .npmrc
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "24.x"
           # needed to publish to npm registry
