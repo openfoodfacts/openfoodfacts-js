@@ -219,6 +219,33 @@ describe("OpenFoodFacts", () => {
     });
   });
 
+  describe("error responses", () => {
+    const mockHtmlError = (status: number) =>
+      mockFetch.mockResolvedValue({
+        ...TestUtils.mockResponse(null, false, status),
+        json: () => {
+          throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE \"...");
+        },
+      });
+
+    it.each([
+      ["getFacet", () => productsApi.getFacet("contributors")],
+      ["getFacetValue", () => productsApi.getFacetValue("brands", "x", {})],
+      ["getTaxo", () => productsApi.getTaxo("brands")],
+      ["getTaxoEntry", () => productsApi.apiv2.getTaxoEntry("brands", "x")],
+      [
+        "getTaxoEntries",
+        () => productsApi.apiv2.getTaxoEntries("brands", ["x"]),
+      ],
+    ])(
+      "%s should throw the status and URL on a non-OK response",
+      async (_n, call) => {
+        mockHtmlError(503);
+        await expect(call()).rejects.toThrow(/status: 503 for https?:\/\//);
+      },
+    );
+  });
+
   describe("getProductAttributes", () => {
     it("should return product attributes for a valid barcode", async () => {
       const mockData = {
