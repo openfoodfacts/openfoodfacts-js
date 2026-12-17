@@ -1126,6 +1126,7 @@ describe("OpenFoodFacts", () => {
       expect(url.searchParams.get("sort_by")).toBe("popularity");
     });
   });
+
   describe("private helper methods", () => {
     it("should format form data correctly", () => {
       const data = {
