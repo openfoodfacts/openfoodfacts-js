@@ -162,7 +162,7 @@ export class ProductOpenerApiV2 {
       },
     });
 
-    // @ts-expect-error - OpenAPI schema may not include all possible fields
+    // @ts-expect-error - Generated OpenAPI product schema omits localized `attribute_groups_<lang>` fields (e.g. `attribute_groups_en`) returned at runtime; remove once the v2 spec includes them.
     return res.data?.product?.attribute_groups_en || [];
   }
 
@@ -320,7 +320,7 @@ export class ProductOpenerApiV2 {
    */
   async uploadImage(barcode: string, imageFile: File, imagefield: string) {
     return this.client.POST("/cgi/product_image_upload.pl", {
-      // @ts-expect-error - OpenAPI schema wrong
+      // @ts-expect-error - OpenAPI spec models `/cgi/product_image_upload.pl` as a static body, whereas the endpoint expects a dynamic `imgupload_<imagefield>` form field at runtime.
       body: {
         code: barcode,
         imagefield: imagefield,
