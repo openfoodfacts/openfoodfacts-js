@@ -7,6 +7,7 @@ describe("OpenFoodFacts Constructor", () => {
 
   beforeEach(() => {
     mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve({}),
     } as Response);
   });
@@ -301,6 +302,7 @@ describe("OpenFoodFacts Constructor", () => {
       mockFetch.mockImplementation((_url, options) => {
         capturedHeaders = options?.headers as Headers;
         return Promise.resolve({
+          ok: true,
           json: () => Promise.resolve({}),
         }) as unknown as Promise<Response>;
       });

@@ -6,7 +6,7 @@ import { formData } from "./openapi.js";
 import { USER_AGENT } from "./consts.js";
 import type { ProductDataType } from "./off-v3.js";
 import type { FetchFn } from "./index.js";
-import { buildNutritionParams } from "./utils.js";
+import { buildNutritionParams, parseJsonResponse } from "./utils.js";
 
 // https://github.com/rolldown/tsdown/issues/1054
 const createClient = unwrapCjsDefault(openapiFetchCreateClient);
@@ -57,11 +57,10 @@ export class ProductOpenerApiV2 {
     taxo: string,
     entry: string,
   ): Promise<T> {
-    const res = await this.fetch(
-      `${this.baseUrl}/api/v2/taxonomy?tagtype=${taxo}&tags=${entry}`,
-    );
+    const url = `${this.baseUrl}/api/v2/taxonomy?tagtype=${taxo}&tags=${entry}`;
+    const res = await this.fetch(url);
 
-    return (await res.json()) as T;
+    return parseJsonResponse<T>(res, url);
   }
 
   /**
@@ -93,8 +92,9 @@ export class ProductOpenerApiV2 {
     if (options.includeChildren) params.set("include_children", "1");
     if (options.fields?.length) params.set("fields", options.fields.join(","));
 
-    const res = await this.fetch(`${this.baseUrl}/api/v2/taxonomy?${params}`);
-    return (await res.json()) as Taxonomy<T>;
+    const url = `${this.baseUrl}/api/v2/taxonomy?${params}`;
+    const res = await this.fetch(url);
+    return parseJsonResponse<Taxonomy<T>>(res, url);
   }
 
   /**
