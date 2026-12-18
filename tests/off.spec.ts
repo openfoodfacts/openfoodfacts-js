@@ -1100,6 +1100,33 @@ describe("OpenFoodFacts", () => {
     });
   });
 
+  describe("getFacetValue", () => {
+    it("should work without options", async () => {
+      mockFetchSuccess({ products: [] });
+
+      await productsApi.getFacetValue("brands", "monoprix");
+
+      const url = new URL(String(mockFetch.mock.calls[0][0]));
+      expect(url.pathname).toBe("/facets/brands/monoprix.json");
+      expect(url.search).toBe("");
+    });
+
+    it("should map options to query parameters", async () => {
+      mockFetchSuccess({ products: [] });
+
+      await productsApi.getFacetValue("brands", "monoprix", {
+        page: 2,
+        pageSize: 10,
+        sortBy: "popularity",
+      });
+
+      const url = new URL(String(mockFetch.mock.calls[0][0]));
+      expect(url.searchParams.get("page")).toBe("2");
+      expect(url.searchParams.get("page_size")).toBe("10");
+      expect(url.searchParams.get("sort_by")).toBe("popularity");
+    });
+  });
+
   describe("private helper methods", () => {
     it("should format form data correctly", () => {
       const data = {
