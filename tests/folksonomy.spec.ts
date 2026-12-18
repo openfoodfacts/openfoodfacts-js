@@ -57,7 +57,9 @@ describe("Folksonomy Wrapper", () => {
     it("should handle error when fetching products", async () => {
       fetchMock.mockResolvedValue(mockResponse(null, false, 500));
 
-      expect(await client.getKeys()).toBeNull;
+      const { data, error } = await client.getProducts("test-key");
+      expect(data).toBeUndefined();
+      expect(error).toBeDefined();
     });
   });
 
@@ -103,7 +105,9 @@ describe("Folksonomy Wrapper", () => {
     it("should handle error when getting product tags", async () => {
       fetchMock.mockResolvedValue(mockResponse(null, false, 500));
 
-      expect(await client.getProductTags("12345")).toBeNull;
+      const { data, error } = await client.getProductTags("12345");
+      expect(data).toBeUndefined();
+      expect(error).toBeDefined();
     });
 
     it("should add tag successfully", async () => {
