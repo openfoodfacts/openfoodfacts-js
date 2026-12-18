@@ -101,7 +101,7 @@ export class Robotoff {
   // TODO: replace any with proper type
   // ATM not specifying the type makes tsc fail sometimes
   async loadLogo(logoId: string): Promise<any> {
-    // @ts-expect-error - `/images/logos/{logoId}` is not yet documented in the generated Robotoff OpenAPI paths; remove once added to the spec.
+    // @ts-expect-error - The generated Robotoff OpenAPI paths document this endpoint as `/images/logos/{logo_id}` with a numeric `logo_id` path parameter, whereas this call uses `/images/logos/{logoId}` with a `string`. Remove once the call matches the documented path and parameter type.
     const result = await this.raw.GET("/images/logos/{logoId}", {
       params: { path: { logoId } },
     });

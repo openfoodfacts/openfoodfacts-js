@@ -316,7 +316,7 @@ export class PricesApi {
 
   uploadProof(body: { file: Blob }) {
     return this.client.POST("/api/v1/proofs/upload", {
-      // @ts-expect-error - openapi-fetch types `body` against the JSON schema rather than `multipart/form-data` Blob payloads; `bodySerializer` encodes it as FormData at runtime.
+      // @ts-expect-error - The `multipart/form-data` `ProofUpload` type declares `file` as a `string`, but this call passes a `Blob`. No `bodySerializer` is configured, so openapi-fetch's default serializer JSON-stringifies the object instead of creating `FormData`.
       body: body,
       headers: { "Content-Type": "multipart/form-data" },
     });
