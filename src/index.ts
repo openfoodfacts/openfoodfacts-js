@@ -6,6 +6,7 @@ export * from "./nutripatrol.js";
 export * from "./search.js";
 export * from "./query.js";
 export * from "./off.js";
+export * from "./external-sources.js";
 export type * from "./types.js";
 export type * from "./knowledgepanels.js";
 
