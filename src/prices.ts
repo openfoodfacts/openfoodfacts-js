@@ -316,7 +316,7 @@ export class PricesApi {
 
   uploadProof(body: { file: Blob }) {
     return this.client.POST("/api/v1/proofs/upload", {
-      // @ts-expect-error - FormData is not supported by openapi-fetch
+      // @ts-expect-error - The `multipart/form-data` `ProofUpload` type declares `file` as a `string`, but this call passes a `Blob`. No `bodySerializer` is configured, so openapi-fetch's default serializer JSON-stringifies the object instead of creating `FormData`.
       body: body,
       headers: { "Content-Type": "multipart/form-data" },
     });
@@ -384,7 +384,7 @@ export class PricesApi {
   async getCurrenciesList(): Promise<string[]> {
     const res = await this.getSchema("json");
 
-    // @ts-expect-error - OpenAPI types do not reflect the dynamic structure of schema paths
+    // @ts-expect-error - `getSchema("json")` returns a generic OpenAPI document whose nested `components.schemas.CurrencyEnum.enum` path is not statically typed.
     return res?.data?.components?.schemas?.CurrencyEnum?.enum || [];
   }
 }
