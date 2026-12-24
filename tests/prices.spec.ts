@@ -31,6 +31,94 @@ describe("Prices Wrapper", () => {
 
   const mockResponse = TestUtils.mockResponse;
 
+  describe("Query serialization", () => {
+    beforeEach(() => {
+      fetchMock.mockResolvedValue(mockResponse({ items: [] }));
+    });
+
+    const requestUrl = () =>
+      new URL((fetchMock.mock.calls[0][0] as Request).url);
+
+    it("sends one comma-separated value per list filter alongside repeated proof types", async () => {
+      await client.getPrices({
+        product_code__in: ["3017620422003", "8001505005707"],
+        product_id__in: [1, 2],
+        location_id__in: [3, 4],
+        proof_id__in: [5, 6],
+        proof__type: ["RECEIPT", "PRICE_TAG"],
+        price_is_discounted: false,
+        price__gte: 0,
+      });
+
+      const { searchParams } = requestUrl();
+      expect(searchParams.getAll("product_code__in")).toEqual([
+        "3017620422003,8001505005707",
+      ]);
+      expect(searchParams.getAll("product_id__in")).toEqual(["1,2"]);
+      expect(searchParams.getAll("location_id__in")).toEqual(["3,4"]);
+      expect(searchParams.getAll("proof_id__in")).toEqual(["5,6"]);
+      expect(searchParams.getAll("proof__type")).toEqual([
+        "RECEIPT",
+        "PRICE_TAG",
+      ]);
+      expect(searchParams.get("price_is_discounted")).toBe("false");
+      expect(searchParams.get("price__gte")).toBe("0");
+    });
+
+    it("flattens category tags and encodes each value before joining", async () => {
+      await client.getPrices({
+        product__categories_tags__overlap: [
+          ["en:milk", "fr:café & thé"],
+          ["a+b/c,d"],
+        ],
+      });
+
+      expect(requestUrl().search).toBe(
+        "?product__categories_tags__overlap=en%3Amilk,fr%3Acaf%C3%A9%20%26%20th%C3%A9,a%2Bb%2Fc%2Cd",
+      );
+    });
+
+    it("sends comma-separated codes on the products endpoint", async () => {
+      await client.getProducts({ code__in: ["001", "002"] });
+
+      expect(requestUrl().search).toBe("?code__in=001,002");
+    });
+
+    it("repeats type on proof history requests", async () => {
+      await client.getProofHistory(1, { type: ["RECEIPT", "PRICE_TAG"] });
+
+      expect(requestUrl().searchParams.getAll("type")).toEqual([
+        "RECEIPT",
+        "PRICE_TAG",
+      ]);
+    });
+
+    it("repeats flag content types and reasons", async () => {
+      await client.getFlags({
+        content_type: ["PRICE", "PROOF"],
+        reason: ["WRONG_DATE", "OTHER"],
+      });
+
+      const { searchParams } = requestUrl();
+      expect(searchParams.getAll("content_type")).toEqual(["PRICE", "PROOF"]);
+      expect(searchParams.getAll("reason")).toEqual(["WRONG_DATE", "OTHER"]);
+    });
+
+    it("omits empty arrays and nullish parameters and list entries", async () => {
+      await client.getPrices({
+        product_code__in: [],
+        product__categories_tags__overlap: [[]],
+        product_id__in: undefined,
+        product__source: null,
+        proof__type: [],
+        // JavaScript callers can supply nullish entries outside the schema.
+        location_id__in: [null, 1, undefined, 2] as number[],
+      });
+
+      expect(requestUrl().search).toBe("?location_id__in=1,2");
+    });
+  });
+
   describe("Prices", () => {
     it("should fetch prices successfully", async () => {
       const mockData = { items: [{ product_code: "12345", price: 10 }] };
