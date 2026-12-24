@@ -1,4 +1,4 @@
-import openapiFetchCreateClient from "openapi-fetch";
+import openapiFetchCreateClient, { createQuerySerializer } from "openapi-fetch";
 import { unwrapCjsDefault } from "./interop-workaround.js";
 import type { components, paths } from "./schemas/prices.js";
 import { USER_AGENT } from "./consts.js";
@@ -45,8 +45,12 @@ export type GetOSMCountryCitiesQuery =
 export type OSMType =
   paths["/api/v1/locations/osm/{osm_type}/{osm_id}"]["get"]["parameters"]["path"]["osm_type"];
 
+// The generated products schema doesn't yet include code__in.
 export type GetProductsQuery =
-  paths["/api/v1/products"]["get"]["parameters"]["query"];
+  | (paths["/api/v1/products"]["get"]["parameters"]["query"] & {
+      code__in?: string[];
+    })
+  | undefined;
 export type ProductOFFUpdateBody = UnwrapContent<
   paths["/api/v1/products/code/{code}/off-update"]["patch"]["requestBody"]
 >;
@@ -96,6 +100,30 @@ export type FlagUpdate = UnwrapContent<
 
 const BASE_URL = "https://prices.openfoodfacts.org";
 
+const serializeDefault = createQuerySerializer();
+const serializeList = createQuerySerializer({
+  array: { style: "form", explode: false },
+});
+
+function serializePricesQuery(query: Record<string, unknown>): string {
+  return Object.entries(query)
+    .map(([key, value]) => {
+      if (
+        Array.isArray(value) &&
+        (key.endsWith("__in") || key.endsWith("__overlap"))
+      ) {
+        // The schema models category overlap as string[][], but the API expects one list.
+        const items = Array<unknown>()
+          .concat(...value)
+          .filter((item) => item != null);
+        return serializeList({ [encodeURIComponent(key)]: items });
+      }
+      return serializeDefault({ [key]: value });
+    })
+    .filter(Boolean)
+    .join("&");
+}
+
 export class PricesApi {
   private readonly client: ReturnType<typeof createClient<paths>>;
 
@@ -106,6 +134,7 @@ export class PricesApi {
     this.client = createClient({
       fetch,
       baseUrl: options.baseUrl,
+      querySerializer: serializePricesQuery,
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
