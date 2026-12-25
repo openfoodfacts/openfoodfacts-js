@@ -53,6 +53,9 @@ export type ProductOFFUpdateBody = UnwrapContent<
 export type ProductOFFUploadImageBody = UnwrapContent<
   paths["/api/v1/products/code/{code}/off-upload-image"]["patch"]["requestBody"]
 >;
+export type ProofUpload = Omit<components["schemas"]["ProofUpload"], "file"> & {
+  file: Blob;
+};
 export type ProofUpdate = UnwrapContent<
   paths["/api/v1/proofs/{id}"]["patch"]["requestBody"]
 >;
@@ -314,11 +317,16 @@ export class PricesApi {
     return this.client.DELETE("/api/v1/session");
   }
 
-  uploadProof(body: { file: Blob }) {
+  uploadProof(body: ProofUpload) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(body)) {
+      if (value === undefined || value === null) continue;
+      form.append(key, value instanceof Blob ? value : String(value));
+    }
     return this.client.POST("/api/v1/proofs/upload", {
-      // @ts-expect-error - FormData is not supported by openapi-fetch
-      body: body,
-      headers: { "Content-Type": "multipart/form-data" },
+      body: form as unknown as components["schemas"]["ProofUpload"],
+      // Drop the client's JSON Content-Type so fetch adds the multipart boundary.
+      headers: { "Content-Type": null },
     });
   }
 
