@@ -116,19 +116,43 @@ describe("Prices Wrapper", () => {
   });
 
   describe("Proofs", () => {
-    it("should upload proof successfully", async () => {
+    it("should upload proof as multipart form data", async () => {
       const mockData = { id: 1, file_path: "path/to/file" };
       fetchMock.mockResolvedValue(mockResponse(mockData));
+      const file = new File(["receipt"], "receipt.jpg", {
+        type: "image/jpeg",
+      });
 
-      const result = await client.uploadProof({ file: new Blob() });
+      const result = await client.uploadProof({
+        file,
+        type: "RECEIPT",
+        location_osm_id: 123,
+        owner_comment: "test receipt",
+      });
+
       expect(result.data).toEqual(mockData);
+      const request = fetchMock.mock.calls[0][0] as Request;
+      expect(request.headers.get("content-type")).toMatch(
+        /^multipart\/form-data; boundary=/,
+      );
+
+      const form = await request.formData();
+      expect(form.get("type")).toBe("RECEIPT");
+      expect(form.get("location_osm_id")).toBe("123");
+      expect(form.get("owner_comment")).toBe("test receipt");
+      const uploadedFile = form.get("file");
+      expect(uploadedFile).toBeInstanceOf(File);
+      expect((uploadedFile as File).name).toBe("receipt.jpg");
     });
 
     it("should handle error when uploading proof", async () => {
       const errorData = { detail: "Internal Server Error" };
       fetchMock.mockResolvedValue(mockResponse(errorData, false, 500));
 
-      const result = await client.uploadProof({ file: new Blob() });
+      const result = await client.uploadProof({
+        file: new Blob(),
+        type: "RECEIPT",
+      });
       expect(result.error).toBeDefined();
       expect(result.response.status).toBe(500);
     });
