@@ -46,7 +46,7 @@ export class QueryApi {
 
   /**
    * Return grouped facet values and product counts. This method uses the service's supported
-   * `$match`, `$group`, `$limit`, and `$skip` stages.
+   * `$match`, `$group`, `$skip`, and `$limit` stages.   *
    *
    * @example
    * const brands = await client.query.getFacetValues("brands_tags", {
@@ -63,8 +63,8 @@ export class QueryApi {
       { $match: options.filter ?? {} },
       { $group: { _id: `$${facet}` } },
     ];
-    if (options.limit !== undefined) stages.push({ $limit: options.limit });
     if (options.skip !== undefined) stages.push({ $skip: options.skip });
+    if (options.limit !== undefined) stages.push({ $limit: options.limit });
 
     return (await this.postAggregate(stages, options)) as QueryFacetValue[];
   }
