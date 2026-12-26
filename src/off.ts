@@ -807,7 +807,8 @@ export function getProductImageUrl(
   if (rev) {
     filename = `${imageName}.${rev}.${size}.jpg`;
   } else {
-    filename = `${imageName}.${size}.jpg`;
+    filename =
+      size === "full" ? `${imageName}.jpg` : `${imageName}.${size}.jpg`;
   }
   return PRODUCT_IMAGE_URL(`${path}/${filename}`);
 }
