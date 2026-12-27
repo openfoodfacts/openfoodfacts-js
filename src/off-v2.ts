@@ -146,6 +146,7 @@ export class ProductOpenerApiV2 {
   async unselectImage(barcode: string, id: string) {
     return this.client.POST("/cgi/product_image_unselect.pl", {
       body: { code: barcode, id: id },
+      bodySerializer: formData,
     });
   }
 
@@ -308,6 +309,7 @@ export class ProductOpenerApiV2 {
         app_uuid: cropData.app_uuid,
         "User-Agent": cropData.user_agent,
       },
+      bodySerializer: formData,
     });
   }
 
