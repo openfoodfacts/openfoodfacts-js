@@ -5,6 +5,15 @@ permissions:
   pull-requests: write
 
 on:
+  schedule:
+    - cron: '45 5,17 * * *'
+  workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: 'How many hours back to sync updated issues and PRs'
+        required: false
+        default: '24'
+        type: string
   issues:
     types:
       - opened
@@ -24,32 +33,11 @@ on:
       - milestoned
       - demilestoned
 
-  pull_request_target:
-    types:
-      - assigned
-      - unassigned
-      - labeled
-      - unlabeled
-      - opened
-      - edited
-      - closed
-      - reopened
-      - synchronize
-      - converted_to_draft
-      - ready_for_review
-      - locked
-      - unlocked
-      - review_requested
-      - review_request_removed
-      - auto_merge_enabled
-      - auto_merge_disabled
 jobs:
   add-to-project:
     name: Add issue to project
     runs-on: ubuntu-latest
-    if: |
-      github.event_name != 'pull_request_target' ||
-      github.event.pull_request.user.login != 'dependabot[bot]'
+    if: github.event_name == 'issues' && github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/add-to-project@v2.0.1
         with:
@@ -59,6 +47,7 @@ jobs:
   add-to-design-project:
     name: 🎨 Add issue to the openfoodfacts-design project
     runs-on: ubuntu-latest
+    if: github.event_name == 'issues'
     steps:
       - uses: actions/add-to-project@v2.0.1
         with:
@@ -168,3 +157,84 @@ jobs:
           github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
           labeled: 🤖 Robotoff
           label-operator: OR
+
+  sync-to-projects:
+    name: Sync recent issues and PRs to GitHub projects
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          script: |
+            const lookbackHours = Number('${{ inputs.lookback_hours || 24 }}') || 24;
+            const since = new Date(Date.now() - lookbackHours * 3600 * 1000).toISOString();
+
+            const rules = [{"org": "openfoodfacts", "number": 51, "labels": null, "operator": "AND"}, {"org": "openfoodfacts", "number": 11, "labels": ["🎨 Mockup available", "🎨 Mockup required"], "operator": "OR"}, {"org": "openfoodfacts", "number": 36, "labels": ["🐾 Open Pet Food Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 43, "labels": ["📸 Open Products Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 37, "labels": ["🧴 Open Beauty Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 4, "labels": ["📦 Packaging"], "operator": "OR"}, {"org": "openfoodfacts", "number": 25, "labels": ["📚 Documentation"], "operator": "OR"}, {"org": "openfoodfacts", "number": 5, "labels": ["🏷️ Folksonomy Project"], "operator": "OR"}, {"org": "openfoodfacts", "number": 44, "labels": ["🧽 Data quality"], "operator": "OR"}, {"org": "openfoodfacts", "number": 82, "labels": ["🔎 Search"], "operator": "OR"}, {"org": "openfoodfacts", "number": 41, "labels": ["🏭 Producers Platform"], "operator": "OR"}, {"org": "openfoodfacts", "number": 19, "labels": ["infrastructure"], "operator": "OR"}, {"org": "openfoodfacts", "number": 92, "labels": ["🚥 Nutri-Score game"], "operator": "OR"}, {"org": "openfoodfacts", "number": 132, "labels": ["⭐ top issue", "👍 Top 10 Issue!"], "operator": "OR"}, {"org": "openfoodfacts", "number": 57, "labels": ["🎯 P0", "🎯 P1"], "operator": "OR"}, {"org": "openfoodfacts", "number": 105, "labels": ["💸 Prices"], "operator": "OR"}, {"org": "openfoodfacts", "number": 133, "labels": ["autorelease: pending"], "operator": "OR"}, {"org": "openfoodfacts", "number": 111, "labels": ["🛡️ Nutri-Patrol"], "operator": "OR"}, {"org": "openfoodfacts", "number": 16, "labels": ["🤖 Robotoff"], "operator": "OR"}];
+
+            const projectIds = new Map();
+            for (const rule of rules) {
+              const key = `${rule.org}/${rule.number}`;
+              if (projectIds.has(key)) continue;
+              try {
+                const res = await github.graphql(
+                  `query($org: String!, $number: Int!) {
+                    organization(login: $org) {
+                      projectV2(number: $number) { id }
+                    }
+                  }`,
+                  { org: rule.org, number: rule.number }
+                );
+                const id = res?.organization?.projectV2?.id;
+                if (id) {
+                  projectIds.set(key, id);
+                } else {
+                  core.warning(`Project ${key} not found`);
+                }
+              } catch (err) {
+                core.warning(`Failed to resolve project ${key}: ${err.message}`);
+              }
+            }
+
+            const items = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'all',
+              sort: 'updated',
+              direction: 'desc',
+              since,
+              per_page: 100,
+            });
+
+            core.info(`Found ${items.length} issues/PRs updated since ${since}`);
+
+            let addedCount = 0;
+            for (const item of items) {
+              const itemLabels = new Set((item.labels || []).map((l) => l.name));
+              for (const rule of rules) {
+                if (rule.labels) {
+                  const matched = rule.operator === 'AND'
+                    ? rule.labels.every((label) => itemLabels.has(label))
+                    : rule.labels.some((label) => itemLabels.has(label));
+                  if (!matched) continue;
+                }
+                const projectId = projectIds.get(`${rule.org}/${rule.number}`);
+                if (!projectId) continue;
+
+                try {
+                  await github.graphql(
+                    `mutation($projectId: ID!, $contentId: ID!) {
+                      addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+                        item { id }
+                      }
+                    }`,
+                    { projectId, contentId: item.node_id }
+                  );
+                  addedCount++;
+                } catch (err) {
+                  core.warning(`Failed to add #${item.number} to project ${rule.org}#${rule.number}: ${err.message}`);
+                }
+              }
+            }
+
+            core.info(`Processed ${items.length} items with ${addedCount} project sync operations`);
