@@ -44,6 +44,7 @@ import {
   getProductIngredientsInLang,
 } from "./off-v2.js";
 import { ProductOpenerApiV3 } from "./off-v3.js";
+import { parseJsonResponse } from "./utils.js";
 export { getProductNameInLang, getProductIngredientsInLang };
 
 // Type-only imports and re-exports for off-v2.js
@@ -478,8 +479,9 @@ export class OpenFoodFacts {
   }
 
   async getTaxo<T extends TaxoNode>(taxo: string): Promise<Taxonomy<T>> {
-    const res = await this.fetch(TAXONOMY_URL(taxo, this.backendType));
-    return (await res.json()) as Taxonomy<T>;
+    const url = TAXONOMY_URL(taxo, this.backendType);
+    const res = await this.fetch(url);
+    return parseJsonResponse<Taxonomy<T>>(res, url);
   }
 
   ///////////
@@ -688,10 +690,9 @@ export class OpenFoodFacts {
     if (opts?.pageSize) params.set("page_size", `${opts.pageSize}`);
     if (opts?.sortBy) params.set("sort_by", opts.sortBy);
 
-    const res = await this.fetch(
-      `${this.baseUrl}/facets/${facet}.json?${params}`,
-    );
-    return (await res.json()) as FacetResponse;
+    const url = `${this.baseUrl}/facets/${facet}.json?${params}`;
+    const res = await this.fetch(url);
+    return parseJsonResponse<FacetResponse>(res, url);
   }
 
   async getFacetValue(
@@ -704,10 +705,11 @@ export class OpenFoodFacts {
     if (opts?.pageSize) params.set("page_size", `${opts.pageSize}`);
     if (opts?.sortBy) params.set("sort_by", opts.sortBy);
 
-    const res = await this.fetch(
-      new URL(`${this.baseUrl}/facets/${facet}/${value}.json?${params}`),
+    const url = new URL(
+      `${this.baseUrl}/facets/${facet}/${value}.json?${params}`,
     );
-    return (await res.json()) as FacetValueResponse;
+    const res = await this.fetch(url);
+    return parseJsonResponse<FacetValueResponse>(res, url.href);
   }
 
   async getLoginStatus() {

@@ -64,6 +64,7 @@ describe("JWT tokens", () => {
       .mockImplementation((url: string, options?: { headers?: Headers }) => {
         capturedHeaders = options?.headers;
         return Promise.resolve({
+          ok: true,
           json: () => Promise.resolve({}),
         });
       });

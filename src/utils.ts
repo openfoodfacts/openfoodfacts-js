@@ -68,3 +68,18 @@ export function buildNutritionParams(
 
   return params;
 }
+
+/**
+ * Parse a JSON response, throwing an error that names the status and the URL
+ * when the server answered with an error (e.g. an HTML 503 page) instead of
+ * failing later with an opaque JSON `SyntaxError`.
+ */
+export async function parseJsonResponse<T>(
+  res: Response,
+  url: string,
+): Promise<T> {
+  if (!res.ok) {
+    throw new Error(`HTTP error! status: ${res.status} for ${url}`);
+  }
+  return (await res.json()) as T;
+}
