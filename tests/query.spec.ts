@@ -33,6 +33,28 @@ describe("Query API", () => {
     expect(result).toEqual(data);
   });
 
+  it("applies skip before limit when paginating facet values", async () => {
+    fetchMock.mockResolvedValue(TestUtils.mockResponse([]));
+
+    await client.getFacetValues("brands_tags", {
+      skip: 50,
+      limit: 50,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://query.example/aggregate",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify([
+          { $match: {} },
+          { $group: { _id: "$brands_tags" } },
+          { $skip: 50 },
+          { $limit: 50 },
+        ]),
+      }),
+    );
+  });
+
   it("returns the distinct facet count from the mocked API response", async () => {
     fetchMock.mockResolvedValue(TestUtils.mockResponse({ brands_tags: 17 }));
 
