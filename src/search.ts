@@ -77,15 +77,15 @@ export class SearchApi {
   }
 
   async getOffDemo() {
-    return this.client.GET("/", {});
+    return this.client.GET("/", { parseAs: "text" });
   }
 
   async htmlSearch(query?: HtmlSearchQuery) {
-    return this.client.GET("/off-test", { params: { query } });
+    return this.client.GET("/off-test", { params: { query }, parseAs: "text" });
   }
 
   async getRobotsTxt() {
-    return this.client.GET("/robots.txt", {});
+    return this.client.GET("/robots.txt", { parseAs: "text" });
   }
 
   async healthCheck() {
