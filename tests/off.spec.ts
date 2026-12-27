@@ -479,6 +479,49 @@ describe("OpenFoodFacts", () => {
     });
   });
 
+  it("sends crop coordinates and image IDs as multipart fields", async () => {
+    mockFetchSuccess({});
+    await productsApi.cropImage(testBarcode, 2, "front_en", {
+      x1: 0,
+      y1: 10,
+      x2: 150,
+      y2: 200,
+      normalize: true,
+    });
+
+    const request = new Request(mockFetch.mock.calls[0][0]);
+    expect(request.headers.get("content-type")).toMatch(
+      /^multipart\/form-data;/,
+    );
+    const form = await request.formData();
+    expect(Object.fromEntries(form)).toEqual({
+      code: testBarcode,
+      imgid: "2",
+      id: "front_en",
+      x1: "0",
+      y1: "10",
+      x2: "150",
+      y2: "200",
+      normalize: "true",
+      white_magic: "false",
+    });
+  });
+
+  it("sends multipart fields when unselecting an image", async () => {
+    mockFetchSuccess({});
+    await productsApi.unselectImage(testBarcode, "front_en");
+
+    const request = new Request(mockFetch.mock.calls[0][0]);
+    expect(request.headers.get("content-type")).toMatch(
+      /^multipart\/form-data;/,
+    );
+    const form = await request.formData();
+    expect(Object.fromEntries(form)).toEqual({
+      code: testBarcode,
+      id: "front_en",
+    });
+  });
+
   describe("uploadImage", () => {
     it("should upload image successfully for a valid barcode", async () => {
       const mockResponseData = {
