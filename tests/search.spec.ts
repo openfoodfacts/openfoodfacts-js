@@ -135,8 +135,10 @@ describe("SearchApi Wrapper", () => {
 
   describe("Demo and Utilities", () => {
     it("should fetch OFF demo successfully", async () => {
-      const data = { status: "ok" };
-      fetchMock.mockResolvedValue(mockResponse(data));
+      const data = "<html>Open Food Facts</html>";
+      fetchMock.mockResolvedValue(
+        new Response(data, { headers: { "Content-Type": "text/html" } }),
+      );
 
       const result = await client.getOffDemo();
       expect(result.data).toEqual(data);
@@ -145,8 +147,10 @@ describe("SearchApi Wrapper", () => {
     });
 
     it("should perform HTML search successfully", async () => {
-      const data = { html: "<div>test</div>" };
-      fetchMock.mockResolvedValue(mockResponse(data));
+      const data = "<div>test</div>";
+      fetchMock.mockResolvedValue(
+        new Response(data, { headers: { "Content-Type": "text/html" } }),
+      );
 
       const result = await client.htmlSearch();
       expect(result.data).toEqual(data);
@@ -155,8 +159,10 @@ describe("SearchApi Wrapper", () => {
     });
 
     it("should fetch robots.txt successfully", async () => {
-      const data = { content: "User-agent: *" };
-      fetchMock.mockResolvedValue(mockResponse(data));
+      const data = "User-agent: *\nDisallow: /off-test\n";
+      fetchMock.mockResolvedValue(
+        new Response(data, { headers: { "Content-Type": "text/plain" } }),
+      );
 
       const result = await client.getRobotsTxt();
       expect(result.data).toEqual(data);
