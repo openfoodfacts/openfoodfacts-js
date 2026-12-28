@@ -257,7 +257,7 @@ export class ProductOpenerApiV2 {
       },
     });
 
-    return res.status === 200;
+    return isWriteAccepted(res);
   }
 
   /**
@@ -409,9 +409,10 @@ export class ProductOpenerApiV2 {
         ...(credentials?.password ? { password: credentials.password } : {}),
       },
       bodySerializer: formData,
+      parseAs: "stream", // leave the body unread for isWriteAccepted
     });
 
-    return res.response.ok;
+    return isWriteAccepted(res.response);
   }
 
   /**
@@ -558,6 +559,20 @@ export class ProductOpenerApiV2 {
     } catch {
       return { response: undefined, error: new Error("Failed to move images") };
     }
+  }
+}
+
+/**
+ * product_jqm2.pl answers HTTP 200 even when it rejects a write, so only a
+ * readable JSON body with `status: 1` confirms that the change was saved.
+ */
+async function isWriteAccepted(res: Response): Promise<boolean> {
+  if (!res.ok) return false;
+  try {
+    const body = (await res.json()) as { status?: unknown } | null;
+    return body?.status === 1;
+  } catch {
+    return false;
   }
 }
 
