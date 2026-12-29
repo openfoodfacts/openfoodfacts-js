@@ -926,6 +926,16 @@ describe("OpenFoodFacts", () => {
 
       await expect(write()).rejects.toBe(error);
     });
+
+    it("should rethrow a network error raised while reading the body", async () => {
+      const error = new TypeError("terminated");
+      const body = new ReadableStream({
+        start: (controller) => controller.error(error),
+      });
+      mockFetch.mockResolvedValue(new Response(body, { status: 200 }));
+
+      await expect(write()).rejects.toBe(error);
+    });
   });
 
   describe("deleteProduct", () => {

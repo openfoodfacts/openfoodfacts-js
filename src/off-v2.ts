@@ -568,8 +568,9 @@ export class ProductOpenerApiV2 {
  */
 async function isWriteAccepted(res: Response): Promise<boolean> {
   if (!res.ok) return false;
+  const text = await res.text(); // outside the try so network errors are thrown
   try {
-    const body = (await res.json()) as { status?: unknown } | null;
+    const body = JSON.parse(text) as { status?: unknown } | null;
     return body?.status === 1;
   } catch {
     return false;
