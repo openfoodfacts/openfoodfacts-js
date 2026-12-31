@@ -145,6 +145,23 @@ describe("Prices Wrapper", () => {
       expect((uploadedFile as File).name).toBe("receipt.jpg");
     });
 
+    it("should omit undefined and null proof metadata fields", async () => {
+      fetchMock.mockResolvedValue(mockResponse({ id: 1 }));
+
+      await client.uploadProof({
+        file: new Blob(),
+        type: "RECEIPT",
+        owner_comment: undefined,
+        location_osm_id: null,
+      });
+
+      const request = fetchMock.mock.calls[0][0] as Request;
+      const form = await request.formData();
+      expect(form.get("type")).toBe("RECEIPT");
+      expect(form.has("owner_comment")).toBe(false);
+      expect(form.has("location_osm_id")).toBe(false);
+    });
+
     it("should handle error when uploading proof", async () => {
       const errorData = { detail: "Internal Server Error" };
       fetchMock.mockResolvedValue(mockResponse(errorData, false, 500));
