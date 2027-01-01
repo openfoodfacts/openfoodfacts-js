@@ -21,7 +21,7 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-pages-artifact@v5.0.1'
-        - 'codecov/codecov-action@v7.1.1'
+        - 'codecov/codecov-action@v7.2.0'
         - 'livewing/lcov-job-summary@v1.3.0'
     '.github/workflows/package.yml':
         - 'actions/checkout@v7.0.1'
@@ -29,7 +29,7 @@ workflows:
     '.github/workflows/release-please.yml':
         - 'googleapis/release-please-action@v5.0.4'
     '.github/workflows/semantic-pr.yml':
-        - 'amannn/action-semantic-pull-request@v6.1.4'
+        - 'amannn/action-semantic-pull-request@v6.1.5'
     '.github/workflows/top-issues.yml':
         - 'rickstaa/top-issues-action@v1.3.101'
 dependencies:
@@ -75,14 +75,14 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
-    'amannn/action-semantic-pull-request@v6.1.4':
-        ref: 'v6.1.4'
-        commit: 'sha1-66e72920af32222769c386d81f89656ebcb6d6d5'
+    'amannn/action-semantic-pull-request@v6.1.5':
+        ref: 'v6.1.5'
+        commit: 'sha1-b0fd9c20aede61f407aa35cbbc880859a51ceac5'
         owner_id: 4038316
         repo_id: 220418983
-    'codecov/codecov-action@v7.1.1':
-        ref: 'v7.1.1'
-        commit: 'sha1-303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
+    'codecov/codecov-action@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-84b928902c8a96b3233d9019a0c1384c2a593d32'
         owner_id: 8226205
         repo_id: 200299178
         uses:
