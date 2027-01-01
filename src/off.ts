@@ -9,6 +9,7 @@ import {
 
 import { Robotoff } from "./robotoff.js";
 import { NutriPatrol } from "./nutripatrol.js";
+import { QueryApi } from "./query.js";
 
 import { TAXONOMY_URL } from "./taxonomy/api.js";
 import type {
@@ -75,6 +76,8 @@ import type {
   PackagingComponent,
   PackagingTaxonomyTag,
   TaxonomySuggestionsQuery,
+  TagKnowledgePanelsQuery,
+  TagKnowledgePanelsResponse,
 } from "./off-v3.js";
 export type {
   ProductDataType,
@@ -87,6 +90,8 @@ export type {
   PackagingComponent,
   PackagingTaxonomyTag,
   TaxonomySuggestionsQuery,
+  TagKnowledgePanelsQuery,
+  TagKnowledgePanelsResponse,
 };
 
 import { VERSION } from "./version.js";
@@ -99,6 +104,7 @@ export type OpenFoodFactsOptions = {
   country?: string;
   language?: string;
   host?: string;
+  queryHost?: string;
 
   accessToken?: string;
   onAccessTokenExpired?: () => string | Promise<string>;
@@ -129,6 +135,8 @@ export class OpenFoodFacts {
 
   /** The NutriPatrol API class. */
   readonly nutriPatrol: NutriPatrol;
+  /** The Open Food Facts query API, useful for custom facet aggregations. */
+  readonly query: QueryApi;
 
   /**
    * Create OFF object
@@ -160,6 +168,8 @@ export class OpenFoodFacts {
     this.apiv3 = new ProductOpenerApiV3(this.fetch, { host: this.baseUrl });
     this.robotoff = new Robotoff(fetch);
     this.nutriPatrol = new NutriPatrol(fetch);
+    // The query service is a separate host and does not use the product API token wrapper.
+    this.query = new QueryApi(fetch, { baseUrl: options.queryHost });
   }
 
   /**
@@ -534,6 +544,19 @@ export class OpenFoodFacts {
     barcode: string,
     query?: Omit<ProductQueryV3, "fields"> & { fields?: Key },
   ) => this.apiv3.getProductV3(barcode, query);
+
+  /**
+   * Fetch knowledge panels for a tag
+   * @param tagtype - Type of the tag
+   * @param tagOrTagId - Tag name (e.g. "yogurts") or tag id (e.g. "en:yogurts")
+   * @param query - Optional query parameters for language and country localization
+   * @returns A promise that resolves to the tag knowledge panels response
+   */
+  getTagKnowledgePanels = (
+    tagtype: string,
+    tagOrTagId: string,
+    query?: TagKnowledgePanelsQuery,
+  ) => this.apiv3.getTagKnowledgePanels(tagtype, tagOrTagId, query);
 
   /**
    * Adds or edits a product using the V2 API

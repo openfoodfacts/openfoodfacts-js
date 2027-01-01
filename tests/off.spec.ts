@@ -170,6 +170,55 @@ describe("OpenFoodFacts", () => {
     });
   });
 
+  describe("getTaxoEntries", () => {
+    const taxonomy = {
+      "en:cereals": { name: { fr: "Céréales" }, children: ["en:mueslis"] },
+      "en:mueslis": { name: { fr: "Mueslis" } },
+    };
+
+    const requestedParams = () =>
+      new URL(mockFetch.mock.calls[0][0] as string).searchParams;
+
+    it("should return the entries keyed by id", async () => {
+      mockFetchSuccess(taxonomy);
+      const result = await productsApi.apiv2.getTaxoEntries("categories", [
+        "en:cereals",
+      ]);
+      expect(result).toEqual(taxonomy);
+    });
+
+    it("should send the languages, the relatives and the fields", async () => {
+      mockFetchSuccess(taxonomy);
+      await productsApi.apiv2.getTaxoEntries(
+        "categories",
+        ["en:cereals", "en:mueslis"],
+        {
+          lc: ["fr", "en"],
+          includeParents: true,
+          includeChildren: true,
+          fields: ["name", "children"],
+        },
+      );
+      expect(Object.fromEntries(requestedParams())).toEqual({
+        tagtype: "categories",
+        tags: "en:cereals,en:mueslis",
+        lc: "fr,en",
+        include_parents: "1",
+        include_children: "1",
+        fields: "name,children",
+      });
+    });
+
+    it("should send only the type and ids without options", async () => {
+      mockFetchSuccess(taxonomy);
+      await productsApi.apiv2.getTaxoEntries("labels", ["en:organic"]);
+      expect(Object.fromEntries(requestedParams())).toEqual({
+        tagtype: "labels",
+        tags: "en:organic",
+      });
+    });
+  });
+
   describe("getProductAttributes", () => {
     it("should return product attributes for a valid barcode", async () => {
       const mockData = {
@@ -272,6 +321,77 @@ describe("OpenFoodFacts", () => {
       if (data.status !== "success") return; // for type narrowing
 
       expect(data.product).toEqual(productV3MockData.product);
+    });
+  });
+
+  describe("getTagKnowledgePanels", () => {
+    it("should fetch tag knowledge panels with path parameters", async () => {
+      const mockData = {
+        status: "success",
+        status_verbose: "category found",
+        tagtype: "categories",
+        tagid: "en:cheeses",
+        tag: {
+          tagid: "en:cheeses",
+          tagtype: "categories",
+          knowledge_panels: {},
+        },
+      };
+
+      mockV3Success(mockData);
+
+      const { data, error } = await productsApi.getTagKnowledgePanels(
+        "categories",
+        "en:cheeses",
+      );
+
+      expect(error).toBeUndefined();
+      expect(data).toBeDefined();
+      expect(data).toEqual(mockData);
+      expect(productsApi.apiv3.client.GET).toHaveBeenCalledWith(
+        "/api/v3/tag/{tagtype}/{tag_or_tagid}",
+        {
+          params: {
+            path: { tagtype: "categories", tag_or_tagid: "en:cheeses" },
+            query: undefined,
+          },
+        },
+      );
+    });
+
+    it("should fetch tag knowledge panels with query parameters", async () => {
+      const mockData = {
+        status: "success",
+        status_verbose: "category found",
+        tagtype: "categories",
+        tagid: "en:cheeses",
+        tag: {
+          tagid: "en:cheeses",
+          tagtype: "categories",
+          knowledge_panels: {},
+        },
+      };
+
+      mockV3Success(mockData);
+
+      const { data, error } = await productsApi.getTagKnowledgePanels(
+        "categories",
+        "en:cheeses",
+        { lc: "fr", cc: "fr" },
+      );
+
+      expect(error).toBeUndefined();
+      expect(data).toBeDefined();
+      expect(data).toEqual(mockData);
+      expect(productsApi.apiv3.client.GET).toHaveBeenCalledWith(
+        "/api/v3/tag/{tagtype}/{tag_or_tagid}",
+        {
+          params: {
+            path: { tagtype: "categories", tag_or_tagid: "en:cheeses" },
+            query: { lc: "fr", cc: "fr" },
+          },
+        },
+      );
     });
   });
 
