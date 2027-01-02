@@ -697,7 +697,7 @@ export class OpenFoodFacts {
   async getFacetValue(
     facet: string,
     value: string,
-    opts: { page?: number; pageSize?: number; sortBy?: FacetSortOption },
+    opts?: { page?: number; pageSize?: number; sortBy?: FacetSortOption },
   ): Promise<FacetValueResponse> {
     const params = new URLSearchParams();
     if (opts?.page) params.set("page", `${opts.page}`);
