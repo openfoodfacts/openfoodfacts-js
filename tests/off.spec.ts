@@ -585,7 +585,7 @@ describe("OpenFoodFacts", () => {
     const testCredentials = { username: "testuser", password: "testpass" };
 
     it("should add/edit product successfully", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const result = await productsApi.addOrEditProductV2(
         baseProductData,
@@ -603,7 +603,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should include link and language-specific generic name parameters", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithUrlAndGeneric = {
         ...baseProductData,
@@ -642,7 +642,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should include nutriment parameters when nutrition data is present", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithNutrients = {
         ...baseProductData,
@@ -669,7 +669,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should set nutrition_data_per to serving for per-serving values", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithServing = {
         ...baseProductData,
@@ -689,7 +689,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should preserve empty strings for nutriment deletion", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithDeletion = {
         ...baseProductData,
@@ -710,7 +710,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should skip nutriment parameters when no_nutrition_data is true", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productNoNutrition = {
         ...baseProductData,
@@ -731,7 +731,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should include modifier parameters", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithModifier = {
         ...baseProductData,
@@ -752,7 +752,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should skip non-primitive nutriment values", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithInvalidVal = {
         ...baseProductData,
@@ -775,7 +775,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should handle mixed _100g and _serving inputs deterministically preferring 100g", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithMixed = {
         ...baseProductData,
@@ -795,7 +795,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should handle mixed inputs deterministically preferring serving when no 100g keys exist", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithMixedServing = {
         ...baseProductData,
@@ -815,7 +815,7 @@ describe("OpenFoodFacts", () => {
     });
 
     it("should fallback to serving when 100g keys contain only non-serializable data", async () => {
-      mockFetch.mockResolvedValue(TestUtils.mockResponse({}, true, 200));
+      mockFetchSuccess({ status: 1 });
 
       const productWithInvalid100g = {
         ...baseProductData,
@@ -834,6 +834,107 @@ describe("OpenFoodFacts", () => {
       expect(body.get("nutrition_data_per")).toBe("serving");
       expect(body.get("nutriment_fat")).toBeNull();
       expect(body.get("nutriment_sugars")).toBe("5");
+    });
+  });
+
+  describe("changeBarcode", () => {
+    const sentForm = async () => {
+      const request = mockFetch.mock.calls[0][0] as Request;
+      expect(request.method).toBe("POST");
+      expect(request.url).toBe(
+        "https://world.openfoodfacts.org/cgi/product_jqm2.pl",
+      );
+      return Object.fromEntries(await request.formData());
+    };
+
+    beforeEach(() => {
+      mockFetch.mockResolvedValue(new Response('{"status":1}'));
+    });
+
+    it("should send the current and new barcodes", async () => {
+      await productsApi.apiv2.changeBarcode("12345", "54321");
+
+      expect(await sentForm()).toEqual({ code: "12345", new_code: "54321" });
+    });
+
+    it("should send credentials when provided", async () => {
+      await productsApi.apiv2.changeBarcode("12345", "54321", {
+        username: "testuser",
+        password: "testpass",
+      });
+
+      expect(await sentForm()).toEqual({
+        code: "12345",
+        new_code: "54321",
+        user_id: "testuser",
+        password: "testpass",
+      });
+    });
+  });
+
+  describe.each([
+    {
+      method: "addOrEditProductV2",
+      write: () =>
+        productsApi.addOrEditProductV2({
+          code: testBarcode,
+          languages_codes: {},
+        } as ProductDataType),
+    },
+    {
+      method: "changeBarcode",
+      write: () => productsApi.apiv2.changeBarcode("12345", "54321"),
+    },
+  ])("$method response validation", ({ write }) => {
+    it.each([
+      { status: 200, body: '{"status":1}', expected: true },
+      { status: 200, body: '{"status":0}', expected: false },
+      {
+        status: 200,
+        body: '{"status":0,"error":"some_error"}',
+        expected: false,
+      },
+      { status: 200, body: "{}", expected: false },
+      { status: 200, body: "null", expected: false },
+      { status: 200, body: "1", expected: false },
+      { status: 200, body: "[]", expected: false },
+      { status: 200, body: '{"status":"1"}', expected: false },
+      { status: 200, body: "", expected: false },
+      { status: 200, body: "<html>not JSON", expected: false },
+      { status: 403, body: '{"status":1}', expected: false },
+      { status: 500, body: '{"status":1}', expected: false },
+    ])(
+      "should return $expected for HTTP $status with body '$body'",
+      async ({ status, body, expected }) => {
+        // openapi-fetch handles bodies differently when Content-Length is set
+        const contentLength = String(new TextEncoder().encode(body).length);
+        for (const headers of [
+          undefined,
+          { "Content-Length": contentLength },
+        ]) {
+          mockFetch.mockResolvedValueOnce(
+            new Response(body, { status, headers }),
+          );
+          expect(await write()).toBe(expected);
+        }
+      },
+    );
+
+    it("should rethrow the original network error", async () => {
+      const error = new TypeError("fetch failed");
+      mockFetch.mockRejectedValue(error);
+
+      await expect(write()).rejects.toBe(error);
+    });
+
+    it("should rethrow a network error raised while reading the body", async () => {
+      const error = new TypeError("terminated");
+      const body = new ReadableStream({
+        start: (controller) => controller.error(error),
+      });
+      mockFetch.mockResolvedValue(new Response(body, { status: 200 }));
+
+      await expect(write()).rejects.toBe(error);
     });
   });
 
