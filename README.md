@@ -24,19 +24,14 @@ npm install git+https://github.com/openfoodfacts/openfoodfacts-js.git
 > [!WARNING]
 > Be sure to read the [Open Food Facts API documentation][off-api] to understand how the API should be used and what data is available **BEFORE** starting to use the SDK.
 
-Import the SDK in your project and create a client instance:
+In a modern browser or Node.js with built-in `fetch`, create one client with
+`globalThis.fetch`. To use a custom fetch implementation, pass it to the
+constructor in place of `globalThis.fetch`.
 
 ```ts
 import { OpenFoodFacts } from "@openfoodfacts/openfoodfacts-nodejs";
 
-// if you're on the browser, you can pass the fetch function as a parameter
-const client = new OpenFoodFacts(window.fetch);
-// or if you're on Node.js, you can pass the global fetch function
 const client = new OpenFoodFacts(globalThis.fetch);
-// or if you're using a custom fetch implementation
-import fetch from "node-fetch";
-
-const client = new OpenFoodFacts(fetch);
 
 (async () => {
   // then you can use the client to access the Open Food Facts API
