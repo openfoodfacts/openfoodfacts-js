@@ -1045,6 +1045,19 @@ describe("OpenFoodFacts", () => {
       expect(result).toContain("762/221/028/8257");
     });
 
+    it("should generate correct full-size image URL with raw image", () => {
+      const result = getProductImageUrl(
+        testBarcode,
+        "front",
+        mockRawImage,
+        "full",
+      );
+
+      expect(result).toBe(
+        "https://images.openfoodfacts.org/images/products/762/221/028/8257/front.jpg",
+      );
+    });
+
     it("should return null when image not found", () => {
       const result = getProductImageUrl(testBarcode, "front", {}, "400");
 
